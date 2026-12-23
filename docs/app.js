@@ -253,6 +253,7 @@ function show(o) {
   $('#review').hidden = !askReview;
   $('#see-reviews').hidden = !(o.status === 'done' && o.reviewed);
   $('#again').hidden = waiting;
+  $('#pickup').hidden = !(waiting || o.status === 'ready');
   $('#again').classList.toggle('quiet', o.status === 'done');
   $('#back').hidden = true;
   const keep = o.push ? "We'll send you a notification. You can close this page." : "Keep this page open and it'll make some noise when your drink is up.";
@@ -260,7 +261,7 @@ function show(o) {
   const [head, sub] = {
     new: [o.ahead === 0 ? "You're up next" : o.ahead === 1 ? 'There is 1 order ahead of yours' : `There are ${o.ahead} orders ahead of yours`, `One ${drink} for ${o.name}. ${keep}`],
     making: ['Making yours right now', `One ${drink}, coming up. ${keep}`],
-    ready: [`Ready, ${first(o.name)}!`, `Your ${drink} is on the counter. Come grab it while it's good.`],
+    ready: [`Ready, ${first(o.name)}!`, `Your ${drink} is done. Come grab it while it's good.`],
     done: o.reviewed
       ? ['Thank you for your feedback', "Your review is with our moderation team. That's the barista. It goes up once it's approved."]
       : ['Enjoy it!', 'How did we do? Your feedback helps us serve you better.'],

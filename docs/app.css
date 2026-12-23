@@ -75,6 +75,7 @@ legend { padding: 0; } legend, .field label { font-weight: 700; margin-bottom: 7
 .big[aria-disabled=true] { opacity: .75; cursor: progress; }
 .status-sub { font-size: 1.1875rem; font-weight: 600; max-width: 36ch; text-wrap: pretty; }
 #status { display: grid; gap: 18px; }
+.pickup { padding: 12px 18px; border-radius: 18px; background: var(--milk); font-weight: 700; line-height: 1.35; text-wrap: balance; }
 .wait { justify-self: start; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 12px 22px 13px; border-radius: 20px; background: var(--ink); color: var(--milk); font-weight: 700; transform: rotate(-2deg); }
 .wait[hidden] { display: none; }
 .wait strong { font: 400 1.75rem/1.1 var(--marker); white-space: nowrap; }
