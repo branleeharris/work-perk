@@ -1,7 +1,8 @@
 import { api, colorOf, describe, DRINKS, keepAwake, reducedMotion, VAPID_PUBLIC } from './config.js';
-import { createCup, replay } from './cup.js';
+import { createCup, replay } from './cup.js?v=3';
 import { confetti } from './confetti.js';
 import { unlockSound, chime } from './sound.js';
+import { countdown, openingTime } from './hours.js';
 
 const $ = (q) => document.querySelector(q);
 const counter = $('#counter'), menu = $('#menu'), form = $('#form'), nameInput = $('#name');
@@ -11,6 +12,7 @@ const store = {
 };
 const ORDER = 'work-perk.order', NAME = 'work-perk.name';
 const TITLE = document.title;
+const closed = $('#closed');
 const MINUTES_PER_DRINK = 7;
 
 let cup, draft, order, pollTimer, titleTimer, sending = false, misses = 0, session = 0;
@@ -24,11 +26,16 @@ document.querySelectorAll('.word').forEach((w) => {
     return s;
   }));
 });
+const menuCups = {};
 for (const panel of document.querySelectorAll('.panel')) {
-  panel.querySelector('.panel-cup').append(createCup({ drink: panel.dataset.drink }).el);
+  const cup = menuCups[panel.dataset.drink] = createCup({ drink: panel.dataset.drink });
+  panel.querySelector('.panel-cup').append(cup.el);
   panel.dataset.sub = panel.querySelector('.panel-sub').textContent;
   panel.addEventListener('click', (e) => {
-    if (panel.getAttribute('aria-disabled') === 'true') return;
+    if (panel.getAttribute('aria-disabled') === 'true') {
+      if (panel.classList.contains('asleep')) replay($('#opens'), 'bump');
+      return;
+    }
     unlockSound();
     const r = panel.getBoundingClientRect();
     startDraft(panel.dataset.drink, e.clientX || r.left + r.width / 2, e.clientY || r.top + r.height / 2);
@@ -38,11 +45,20 @@ const tagline = $('#tagline').innerHTML;
 async function refreshMenu() {
   if (document.hidden || !counter.hidden) return;
   try {
-    const { open, soldOut, counts = {}, rating } = await api('/menu');
-    if (open) $('#tagline').innerHTML = tagline;
+    const { open, soldOut, counts = {}, rating, closed: shut, opensAt, opensIn } = await api('/menu');
+    if (!counter.hidden) return;
+    showClosed(!!shut, counts);
+    const early = !shut && !!opensAt;
+    opensTarget = early ? Date.now() + opensIn * 1000 : 0;
+    $('#opens').hidden = !early;
+    tick();
+    if (early) $('#tagline').textContent = `Shhh. Orders open at ${openingTime(opensAt)}.`;
+    else if (open) $('#tagline').innerHTML = tagline;
     else $('#tagline').textContent = 'The bar is taking a break. Back soon.';
     for (const p of document.querySelectorAll('.panel')) {
       const gone = soldOut.includes(p.dataset.drink);
+      const nap = early && !gone;
+      if (p.classList.contains('asleep') !== nap) { p.classList.toggle('asleep', nap); menuCups[p.dataset.drink].mood(nap ? 'asleep' : ''); }
       p.setAttribute('aria-disabled', String(gone || !open));
       p.querySelector('.panel-sub').textContent = gone ? 'Sold out. Too good.' : p.dataset.sub;
       const n = counts[p.dataset.drink] ?? 0, badge = p.querySelector('.panel-count'), text = `${n} ordered so far`;
@@ -57,6 +73,46 @@ async function refreshMenu() {
     } else $('#reviews-text').textContent = 'Customer reviews';
   } catch { /* the menu still works; ordering will report any real problem */ }
 }
+
+// Before opening: count down, then check with the bar so everyone wakes up together.
+let opensTarget = 0;
+function tick() {
+  if (!opensTarget) return;
+  const left = opensTarget - Date.now();
+  $('#opens-in').textContent = countdown(left);
+  if (left <= 0) { opensTarget = 0; setTimeout(refreshMenu, 300); }
+}
+setInterval(tick, 1000);
+
+// After hours: the closed sign and three cups that would rather not be poked.
+const QUIPS = ['Shhh.', "We're closed.", 'Five more minutes.', 'The machine is off. Go home.', 'This is how you get decaf.', 'Fine. Come back next time.'];
+let pokes = 0;
+for (const drink of ['espresso', 'latte', 'matcha']) {
+  const b = document.createElement('button'), cup = createCup({ drink });
+  let nap;
+  b.setAttribute('aria-label', `Poke the ${DRINKS[drink].short}`);
+  cup.mood('asleep');
+  b.append(cup.el);
+  b.addEventListener('click', () => {
+    clearTimeout(nap);
+    cup.mood('');
+    replay(b, 'awake');
+    $('#closed-line').textContent = QUIPS[pokes++ % QUIPS.length];
+    replay($('#closed-line'), 'swap');
+    nap = setTimeout(() => { cup.mood('asleep'); b.classList.remove('awake'); }, 1700);
+  });
+  $('#sleepers').append(b);
+}
+function showClosed(on, counts) {
+  const n = Object.values(counts).reduce((a, b) => a + b, 0);
+  $('#closed-stats').textContent = n ? `${n} ${n === 1 ? 'drink' : 'drinks'} ordered. $0.00 earned.` : '';
+  if (closed.hidden !== on) return;
+  closed.hidden = !on;
+  menu.inert = on;
+  document.body.classList.toggle('is-closed', on);
+  document.body.style.overflow = on ? 'hidden' : '';
+  $('meta[name=theme-color]').content = on ? '#2b0f14' : '#ff9cc8';
+}
 refreshMenu();
 setInterval(refreshMenu, 20000);
 
@@ -67,7 +123,7 @@ function openCounter(x = innerWidth / 2, y = innerHeight / 2) {
   counter.classList.remove('closing');
   counter.hidden = false;
   counter.scrollTop = 0;
-  menu.inert = true;
+  menu.inert = closed.inert = true;
   document.body.style.overflow = 'hidden';
   replay(counter, 'opening');
 }
@@ -97,9 +153,10 @@ function closeCounter() {
   counter.classList.remove('opening', 'typing');
   void counter.offsetWidth;
   counter.classList.add('closing');
-  menu.inert = false;
-  document.body.style.overflow = '';
-  $('meta[name=theme-color]').content = '#ff9cc8';
+  closed.inert = false;
+  menu.inert = !closed.hidden;
+  document.body.style.overflow = closed.hidden ? '' : 'hidden';
+  $('meta[name=theme-color]').content = closed.hidden ? '#ff9cc8' : '#2b0f14';
   const done = () => { if (counter.classList.contains('closing')) { counter.hidden = true; counter.classList.remove('closing'); refreshMenu(); } };
   setTimeout(done, reducedMotion() ? 0 : 380);
 }

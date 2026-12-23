@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#2b0f14">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://br-dawn-frost-bnq67v7r-orders.compute.c-10.us-east-2.aws.neon.tech; base-uri 'none'; form-action 'self'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="cup.css?v=2">
-<link rel="stylesheet" href="board.css?v=2">
-<script type="module" src="board.js?v=2"></script>
+<link rel="stylesheet" href="cup.css?v=3">
+<link rel="stylesheet" href="board.css?v=3">
+<script type="module" src="board.js?v=3"></script>
 </head>
 <body>
 <form id="gate" class="gate" hidden>
@@ -30,7 +30,7 @@
       <button id="reviews" class="btn">Reviews</button>
       <button id="sound" class="btn">Turn on the bell</button>
       <button id="qr" class="btn">Show QR code</button>
-      <button id="open" class="btn" aria-pressed="true"></button>
+      <button id="open" class="btn" aria-haspopup="dialog"></button>
     </div>
   </header>
   <p id="offline" class="offline" role="alert" hidden>Lost the connection. Retrying…</p>
@@ -47,6 +47,18 @@
   <img src="qr.svg" alt="QR code that opens the ordering page">
   <p id="qr-url"></p>
   <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+<dialog id="hours-dialog" class="reviews hours" aria-labelledby="hours-title">
+  <div class="reviews-head"><h2 id="hours-title">Bar hours</h2><form method="dialog"><button class="btn primary">Cancel</button></form></div>
+  <p id="hours-now" class="reviews-help"></p>
+  <button class="choice" data-mode="open"><b>Take orders now</b><span>The menu is live and people can order.</span></button>
+  <form id="hours-form" class="choice">
+    <label for="hours-time"><b>Open at a set time</b><span>People see a countdown, then orders start on their own.</span></label>
+    <div class="hours-row"><input id="hours-time" type="time" value="08:15" required><button class="btn primary">Set opening time</button></div>
+    <p id="hours-preview" role="status"></p>
+  </form>
+  <button class="choice" data-mode="paused"><b>Take a quick break</b><span>The menu stays up, but no new orders.</span></button>
+  <button class="choice dark" data-mode="closed"><b>Close for the day</b><span>Anyone who opens the link gets the closed page. Drinks already in line still get their alerts.</span></button>
 </dialog>
 <dialog id="reviews-dialog" class="reviews" aria-labelledby="reviews-title">
   <div class="reviews-head"><h2 id="reviews-title">Reviews</h2><form method="dialog"><button class="btn primary">Close</button></form></div>

@@ -12,15 +12,16 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://br-dawn-frost-bnq67v7r-orders.compute.c-10.us-east-2.aws.neon.tech; base-uri 'none'; form-action 'self'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/bagel-fat-one-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="cup.css?v=2">
-<link rel="stylesheet" href="app.css?v=2">
-<script type="module" src="app.js?v=2"></script>
+<link rel="stylesheet" href="cup.css?v=3">
+<link rel="stylesheet" href="app.css?v=3">
+<script type="module" src="app.js?v=3"></script>
 </head>
 <body>
 <main id="menu" class="menu">
   <header class="masthead">
     <h1 aria-label="Work Perk"><span class="word" aria-hidden="true">Work</span> <span class="word" aria-hidden="true">Perk</span></h1>
     <div class="masthead-side"><p id="tagline">Real espresso, zero dollars. Pick&nbsp;one.</p>
+    <p id="opens" class="opens" hidden>Opens in <b id="opens-in" role="timer"></b></p>
     <a id="reviews-link" class="reviews-link" href="reviews.html"><span class="stars" aria-hidden="true" hidden></span><span id="reviews-text">Customer reviews</span></a></div>
   </header>
   <button class="panel" data-drink="espresso">
@@ -36,6 +37,16 @@
     <span class="panel-cup"></span>
   </button>
 </main>
+
+<section id="closed" class="closed" aria-labelledby="closed-sign" hidden>
+  <h2 id="closed-sign" class="neon" aria-label="We're closed"><span aria-hidden="true">We're</span><span aria-hidden="true">cl<i>o</i>sed</span></h2>
+  <div class="closed-text">
+    <p id="closed-line" class="closed-line" role="status">The beans are resting. So is the barista.</p>
+    <p id="closed-stats"></p>
+    <a class="closed-link" href="reviews.html">Read the reviews</a>
+  </div>
+  <div id="sleepers" class="sleepers"></div>
+</section>
 
 <section id="counter" class="counter" aria-labelledby="headline" hidden>
   <button id="back" class="back" aria-label="Back to the menu"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M14.500 5 7.500 12l7 7" fill="none" stroke="currentColor" stroke-width="3.600" stroke-linecap="round" stroke-linejoin="round"/></svg></button>

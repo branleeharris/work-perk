@@ -1,6 +1,7 @@
 import { api, colorOf, describe, DRINKS, keepAwake, ORDER_URL, reducedMotion } from './config.js';
-import { createCup, replay } from './cup.js';
+import { createCup, replay } from './cup.js?v=3';
 import { bell, soundOn, unlockSound } from './sound.js';
+import { openingTime } from './hours.js';
 
 const $ = (q) => document.querySelector(q);
 const KEY = 'work-perk.board';
@@ -111,8 +112,10 @@ function render(data) {
   const line = data.orders.filter((o) => o.status !== 'ready').length;
   $('#tally').textContent = `${data.served} ${data.served === 1 ? 'drink' : 'drinks'} made today`;
   document.title = line ? `(${line}) Order board` : 'Order board';
-  $('#open').textContent = data.open ? 'Taking orders' : 'Orders paused';
-  $('#open').setAttribute('aria-pressed', String(data.open));
+  const mode = data.closed ? 'closed' : data.opensAt ? 'early' : data.open ? 'open' : 'paused';
+  $('#open').dataset.mode = mode;
+  const label = { closed: 'Closed for the day', early: data.opensAt && `Opens at ${openingTime(data.opensAt)}`, open: 'Taking orders', paused: 'Orders paused' }[mode];
+  if ($('#open').textContent !== label) $('#open').textContent = label;
   for (const b of $('#stock').children) {
     const out = data.soldOut.includes(b.dataset.drink);
     b.setAttribute('aria-pressed', String(!out));
@@ -180,7 +183,37 @@ for (const d of Object.keys(DRINKS)) {
   };
   $('#stock').append(b);
 }
-$('#open').onclick = () => change('/board/settings', { open: !state.open, soldOut: state.soldOut });
+
+// Bar hours: open now, open later, take a break, or close for the day.
+async function setHours(next, said) {
+  const was = { open: state.open, closed: !!state.closed, opensAt: state.opensAt ?? null };
+  $('#hours-dialog').close();
+  if (await change('/board/settings', { ...next, soldOut: state.soldOut }))
+    toast(said, () => change('/board/settings', { ...was, soldOut: state.soldOut }));
+}
+// The next time the clock reads this: today if it's still ahead, otherwise tomorrow.
+function chosenTime() {
+  const [h, m] = $('#hours-time').value.split(':').map(Number);
+  if (!Number.isInteger(h)) return null;
+  const at = new Date();
+  at.setHours(h, m, 0, 0);
+  if (at <= new Date()) at.setDate(at.getDate() + 1);
+  return at.getTime();
+}
+const preview = () => { const at = chosenTime(); $('#hours-preview').textContent = at ? `Orders will open at ${openingTime(at)}.` : ''; };
+$('#hours-time').oninput = preview;
+$('#open').onclick = () => {
+  if (state.opensAt) { const d = new Date(state.opensAt); $('#hours-time').value = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; }
+  $('#hours-now').textContent = `Right now: ${$('#open').textContent}`;
+  preview();
+  $('#hours-dialog').showModal();
+};
+$('#hours-form').onsubmit = (e) => { e.preventDefault(); const at = chosenTime(); if (at) setHours({ open: true, closed: false, opensAt: at }, `Orders open at ${openingTime(at)}`); };
+for (const b of document.querySelectorAll('[data-mode].choice')) b.onclick = () => ({
+  open: () => setHours({ open: true, closed: false, opensAt: null }, "You're taking orders"),
+  paused: () => setHours({ open: false, closed: false, opensAt: null }, 'Orders paused'),
+  closed: () => setHours({ open: true, closed: true, opensAt: null }, 'Closed for the day. Nice work.'),
+})[b.dataset.mode]();
 
 const showSound = () => { const on = soundOn(); $('#sound').classList.toggle('on', on); $('#sound').textContent = on ? 'Bell is on' : 'Turn on the bell'; };
 $('#sound').onclick = () => { unlockSound(); setTimeout(() => { bell(); showSound(); }, 120); };

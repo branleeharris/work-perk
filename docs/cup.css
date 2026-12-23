@@ -45,8 +45,14 @@ button { cursor: pointer; border: 0; background: none; touch-action: manipulatio
 @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
 .cup-latte .cup-eye { animation-delay: -1.7s; } .cup-matcha .cup-eye { animation-duration: 6.4s; }
 .cup-pupil { transform: translate(var(--lx, 0), var(--ly, 0)); transition: transform .12s; }
-.cup-happy, .cup-mouth { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; }
-.cup-happy { display: none; }
+.cup-happy, .cup-mouth, .cup-asleep { fill: none; stroke: #fff; stroke-width: 5; stroke-linecap: round; }
+.cup-happy, .cup-asleep, .cup-zzz { display: none; }
+[data-mood=asleep] :is(.cup-asleep, .cup-zzz) { display: block; } [data-mood=asleep] :is(.cup-eye, .cup-mouth, .cup-steam) { display: none; }
+[data-mood=asleep] .cup-body { animation: snooze 3.6s ease-in-out infinite; }
+@keyframes snooze { 50% { transform: scale(1.03, .965); } }
+.cup-zzz path { fill: none; stroke: #fff; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; opacity: 0; animation: zzz 3.6s linear infinite; }
+.cup-zzz path:nth-child(2) { animation-delay: -1.2s; } .cup-zzz path:nth-child(3) { animation-delay: -2.4s; }
+@keyframes zzz { from { transform: scale(.4); opacity: 0; } 25% { opacity: .95; } to { transform: translate(34px, -92px) scale(1.15) rotate(10deg); opacity: 0; } }
 [data-mood=happy] .cup-happy { display: block; } [data-mood=happy] .cup-eye { display: none; }
 .cup-label:not([display]) { filter: drop-shadow(0 3px 0 rgb(43 15 20 / .18)); }
 .cup:has(.cup-label:not([display])) .cup-mouth { display: none; }

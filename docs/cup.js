@@ -48,6 +48,7 @@ export function createCup({ drink, flavor = null, name = null, fill = 1 }) {
     <g class="cup-steam" transform="translate(120 ${y0 - 12})">
       <path d="M-28 0q-12-14 0-28t0-28"/><path d="M0-6q-12-14 0-28t0-28"/><path d="M28 0q-12-14 0-28t0-28"/>
     </g>
+    <g class="cup-zzz" transform="translate(${CX + s.top - 22} ${y0 - 8})"><path d="M0 0H22L0 24H22"/><path d="M0 0H22L0 24H22"/><path d="M0 0H22L0 24H22"/></g>
     <g class="cup-bits"></g>
     <rect class="cup-pour" x="113" y="-900" width="14" height="${900 + BOTTOM - 14}" rx="7"/>
     <g class="cup-body">
@@ -67,7 +68,7 @@ export function createCup({ drink, flavor = null, name = null, fill = 1 }) {
         ${[-23, 23].map((x) => `<g transform="translate(${x} 0)"><g class="cup-eye">
           <circle r="${drink === 'espresso' ? 15 : 13}" fill="#fff"/><g class="cup-pupil"><circle r="${drink === 'espresso' ? 6 : 7}" fill="#2b0f14"/><circle cx="2.4" cy="-2.6" r="2.2" fill="#fff"/></g>
           ${drink === 'matcha' ? '<path d="M-13.6 1A13.6 13.6 0 0 1 13.6 1Q0-3-13.6 1Z" fill="#4f8420"/>' : ''}</g>
-          <path class="cup-happy" d="M-11 5Q0-12 11 5" /></g>`).join('')}
+          <path class="cup-happy" d="M-11 5Q0-12 11 5" /><path class="cup-asleep" d="M-11 0Q0 10 11 0"/></g>`).join('')}
         <path class="cup-mouth" d="M-9 17Q0 26 9 17"/>
       </g>
       <g class="cup-label" transform="translate(120 ${y0 + ly + lh / 2}) rotate(-4)"${name === null ? ' display="none"' : ''}>
@@ -77,7 +78,7 @@ export function createCup({ drink, flavor = null, name = null, fill = 1 }) {
     </g>`;
 
   const $ = (q) => svg.querySelector(q);
-  const text = $('text'), bits = $('.cup-bits');
+  const text = $('.cup-label text'), bits = $('.cup-bits');
   let current;
   const fit = () => {
     if (!text.textContent) return;

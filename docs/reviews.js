@@ -1,5 +1,5 @@
 import { api, colorOf, describe } from './config.js';
-import { createCup } from './cup.js';
+import { createCup } from './cup.js?v=3';
 
 const $ = (q) => document.querySelector(q);
 const make = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text });

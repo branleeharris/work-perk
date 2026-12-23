@@ -28,6 +28,10 @@ body { background: var(--pink); overflow-x: clip; }
 @keyframes count { from { transform: rotate(6deg) scale(1.35); } }
 .reviews-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: -10px; font-weight: 700; color: inherit; text-underline-offset: 4px; text-decoration-thickness: 2px; }
 .panel-cup { flex: none; width: clamp(110px, 35vw, 170px); align-self: stretch; position: relative; transition: transform .4s var(--pop); transform-origin: 50% 100%; }
+.panel.asleep[aria-disabled=true] .panel-cup { filter: none; opacity: 1; }
+.opens { justify-self: start; display: inline-block; padding: 7px 16px 8px; border-radius: 99px; background: var(--ink); color: var(--milk); transform: rotate(-2deg); }
+.masthead .opens { margin: 12px 0 4px; } .opens b { font-variant-numeric: tabular-nums; }
+.opens.bump { animation: count .5s var(--pop); }
 .panel-cup .cup { position: absolute; bottom: 0; left: 0; width: 100%; max-height: 118%; }
 .panel:active .panel-cup { transform: scale(1.12, .84); transition-duration: .08s; }
 .panel:focus-visible { outline-offset: -8px; }
@@ -76,6 +80,26 @@ legend { padding: 0; } legend, .field label { font-weight: 700; margin-bottom: 7
 .wait strong { font: 400 1.75rem/1.1 var(--marker); white-space: nowrap; }
 .wait.pop { animation: wait-pop .6s var(--pop); }
 @keyframes wait-pop { from { transform: rotate(5deg) scale(.7); } }
+/* Closed for the day: lights out, everyone asleep */
+body.is-closed { background: var(--ink); }
+.closed { position: fixed; inset: 0; z-index: 6; overflow: hidden auto; display: grid; grid-template-rows: auto auto 1fr; justify-items: center; text-align: center; gap: clamp(14px, 3svh, 34px); padding: max(clamp(34px, 8svh, 100px), env(safe-area-inset-top)) 18px 0; background: radial-gradient(ellipse 90% 55% at 50% 16%, #6b1f3e, transparent), var(--ink); color: var(--milk); animation: lights 1.1s steps(1); }
+@keyframes lights { 0% { opacity: 0; } 12% { opacity: .85; } 20% { opacity: .1; } 38% { opacity: .9; } 46% { opacity: .35; } 60% { opacity: 1; } }
+.neon { position: relative; display: grid; justify-items: center; padding: .28em .5em .34em; border: 6px solid #ffb8d8; border-radius: .42em; font-size: clamp(3rem, min(17.5vw, 14svh), 8.5rem); line-height: .86; color: #ffe3ef; text-shadow: 0 0 .06em #ff9cc8, 0 0 .22em #ff4f9e, 0 0 .6em #ff2d8a; box-shadow: 0 0 18px #ff4f9e, inset 0 0 18px #ff4f9e, 0 0 70px rgb(255 45 138 / .45); transform-origin: 50% -60px; animation: swing 5s ease-in-out infinite; }
+.neon::before, .neon::after { content: ''; position: absolute; bottom: calc(100% + 6px); left: 20%; width: 4px; height: 40vh; background: #7a3a50; } .neon::after { left: auto; right: 20%; }
+.neon i { font-style: normal; animation: flicker 6s 1.2s steps(1) infinite; }
+@keyframes swing { 0%, 100% { transform: rotate(-1.4deg); } 50% { transform: rotate(1.4deg); } }
+@keyframes flicker { 0%, 100% { opacity: 1; } 62% { opacity: .18; } 64% { opacity: 1; } 67% { opacity: .18; } 72% { opacity: 1; } 74% { opacity: .3; } 75% { opacity: 1; } }
+.closed-text { display: grid; gap: 8px; justify-items: center; font-weight: 600; }
+.closed-line { font: 400 clamp(1.5rem, 6vw, 2.1rem)/1.1 var(--display); text-wrap: balance; } .closed-line.swap { animation: swap .45s var(--out); }
+.closed-link { display: inline-grid; place-items: center; min-height: 48px; margin-top: 8px; padding: 6px 22px; border-radius: 99px; background: var(--pink); color: var(--ink); font-weight: 700; text-decoration: none; transition: transform .3s var(--pop); } .closed-link:hover { transform: scale(1.05) rotate(-2deg); }
+.closed :focus-visible { outline-color: var(--pink); }
+.sleepers { align-self: end; position: relative; width: calc(100% + 36px); margin: 0 -18px; display: flex; justify-content: center; align-items: end; gap: clamp(4px, 3vw, 50px); padding: 74px 12px max(26px, env(safe-area-inset-bottom)); }
+.sleepers::before { content: ''; position: absolute; inset: auto 0 0; height: 74px; background: #8f2f52; box-shadow: 0 30vh 0 #8f2f52; border-top: 10px solid #b9456f; }
+.sleepers button { position: relative; width: clamp(92px, 27vw, 210px); padding: 0; filter: brightness(.86); transition: filter .3s; }
+.sleepers button.awake { filter: none; } .sleepers button.awake .cup { animation: poke .55s var(--pop); }
+.sleepers .cup { width: 100%; height: auto; max-height: 23svh; } .sleepers button:nth-child(2) :is(.cup-body, .cup-zzz path) { animation-delay: -1.7s; }
+@keyframes poke { 25% { transform: translateY(-20px) rotate(-6deg); } 60% { transform: rotate(5deg); } }
+
 /* Review form, once the drink is picked up */
 .review { gap: 16px; }
 .rate-row { display: flex; margin-left: -5px; }
@@ -117,7 +141,7 @@ a.big { display: grid; place-items: center; text-align: center; text-decoration:
   .menu { grid-template: auto 1fr / repeat(3, 1fr); height: 100svh; min-height: 620px; }
   .masthead { grid-column: 1 / -1; display: flex; align-items: end; justify-content: space-between; gap: 40px; padding: 34px 44px 22px; }
   .masthead h1 { font-size: clamp(6rem, 13.5vw, 13rem); flex-wrap: nowrap; }
-  .masthead-side { flex: none; } .reviews-link { margin: 0 0 -8px; }
+  .masthead-side { flex: none; display: grid; justify-items: start; } .masthead .opens { margin: 6px 0 0; font-size: 1.125rem; } .reviews-link { margin: 0 0 -8px; }
   .masthead p { font-size: 1.375rem; max-width: 15ch; line-height: 1.2; margin: 0 0 6px; }
   .panel { flex-direction: column; align-items: flex-start; justify-content: space-between; padding: 72px 36px 0 44px; --prev: var(--pink) !important; overflow: clip; overflow-clip-margin: 0; }
   .panel::before { height: 48px; -webkit-mask-size: 288px 48px; mask-size: 288px 48px; }

@@ -46,7 +46,10 @@ async function readBody(req) {
 }
 
 async function getMenu() {
-  return (await sql('SELECT open, to_json(sold_out) AS "soldOut" FROM settings WHERE id = 1'))[0];
+  return (await sql(`SELECT open, closed, to_json(sold_out) AS "soldOut",
+      CASE WHEN opens_at > now() THEN (extract(epoch FROM opens_at) * 1000)::float8 END AS "opensAt",
+      CASE WHEN opens_at > now() THEN ceil(extract(epoch FROM opens_at - now()))::int END AS "opensIn"
+    FROM settings WHERE id = 1`))[0];
 }
 
 // The menu page also shows how many of each drink have gone out, and the score from approved reviews.
@@ -56,13 +59,13 @@ async function getPublicMenu() {
     sql(`SELECT drink, count(*)::int AS n FROM orders WHERE status <> 'cancelled' GROUP BY drink`),
     sql(`SELECT count(*)::int AS n, avg(stars)::float AS avg FROM orders WHERE review_state = 'approved'`),
   ]);
-  return { ...menu, counts: Object.fromEntries(counts.map((c) => [c.drink, c.n])), rating: rating[0] };
+  return { ...menu, open: menu.open && !menu.closed && !menu.opensAt, counts: Object.fromEntries(counts.map((c) => [c.drink, c.n])), rating: rating[0] };
 }
 
 async function getReviews() {
   const [tally, reviews] = await Promise.all([
     sql(`SELECT stars, count(*)::int AS n FROM orders WHERE review_state = 'approved' GROUP BY stars`),
-    sql(`SELECT name, drink, flavor, stars, review AS text, reviewed_at AS at FROM orders
+    sql(`SELECT name, drink, flavor, stars, review AS text, (extract(epoch FROM reviewed_at) * 1000)::float8 AS at FROM orders
       WHERE review_state = 'approved' ORDER BY reviewed_at DESC LIMIT 100`),
   ]);
   return { tally: Object.fromEntries(tally.map((t) => [t.stars, t.n])), reviews };
@@ -113,6 +116,8 @@ async function createOrder(req) {
   const existing = await getOrder(b.id);
   if (existing) return json(existing);
   const menu = await getMenu();
+  if (menu.closed) return fail(409, 'The bar just closed for the day.');
+  if (menu.opensAt) return fail(409, "Orders aren't open yet. Hang tight.");
   if (!menu.open) return fail(409, 'The bar is taking a break. Try again in a bit.');
   if (menu.soldOut.includes(b.drink)) return fail(409, `${DRINKS[b.drink]} just sold out.`);
   const rows = await sql(
@@ -178,7 +183,13 @@ async function setSettings(req) {
   const b = (await readBody(req)) ?? {};
   if (typeof b.open !== 'boolean' || !Array.isArray(b.soldOut) || !b.soldOut.every((d) => Object.hasOwn(DRINKS, d)))
     return fail(400, 'Bad settings');
-  await sql('UPDATE settings SET open = $1, sold_out = $2 WHERE id = 1', [String(b.open), `{${[...new Set(b.soldOut)]}}`]);
+  if (b.closed !== undefined && typeof b.closed !== 'boolean') return fail(400, 'Bad settings');
+  const at = b.opensAt;
+  if (at != null && !(Number.isFinite(at) && at < Date.now() + 8 * 864e5)) return fail(400, 'Pick an opening time in the next week.');
+  // Fields left out keep their current value.
+  await sql(`UPDATE settings SET open = $1, sold_out = $2, closed = COALESCE($3::boolean, closed),
+      opens_at = CASE WHEN $4::boolean THEN to_timestamp($5::float8 / 1000) ELSE opens_at END WHERE id = 1`,
+    [String(b.open), `{${[...new Set(b.soldOut)]}}`, b.closed === undefined ? null : String(b.closed), String(at !== undefined), at == null ? null : String(at)]);
   return json(await getBoard());
 }
 
