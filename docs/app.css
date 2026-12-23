@@ -14,7 +14,7 @@ body { background: var(--pink); overflow-x: clip; }
 .panel { position: relative; display: flex; align-items: center; width: 100%; padding: 34px 22px 16px; text-align: left; background: var(--c); --c: var(--red); --prev: var(--pink); animation: panel .8s calc(.12s + var(--i, 0) * 90ms) var(--out) backwards; }
 .panel:nth-of-type(1) { z-index: 3; } 
 .panel:nth-of-type(2) { --c: var(--yellow); --prev: var(--red); --i: 1; z-index: 2; }
-.panel:nth-of-type(3) { --c: var(--green); --prev: var(--yellow); --i: 2; z-index: 1; padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+.panel:nth-of-type(3) { --c: var(--green); --prev: var(--yellow); --i: 2; z-index: 1; padding-bottom: max(16px, env(safe-area-inset-bottom)); box-shadow: 0 30vh 0 var(--c); }
 @keyframes panel { from { transform: translateY(70vh); } }
 .panel::before { content: ''; position: absolute; inset: -1px 0 auto; height: 34px; background: var(--prev); -webkit-mask: url(drip.svg) 0 0 / 204px 34px repeat-x; mask: url(drip.svg) 0 0 / 204px 34px repeat-x; transform-origin: top; animation: drip 5s calc(var(--i, 0) * -1.3s) ease-in-out infinite alternate; }
 .panel:nth-of-type(2)::before { -webkit-mask-position-x: 90px; mask-position: 90px 0; }
@@ -31,7 +31,7 @@ body { background: var(--pink); overflow-x: clip; }
 .panel[aria-disabled=true] .panel-cup { filter: grayscale(1); opacity: .5; }
 
 /* Counter: a full-screen view that opens from wherever you tapped */
-.counter { --c: var(--yellow); position: fixed; inset: 0; z-index: 10; height: var(--vh, 100dvh); display: flex; flex-direction: column; background: var(--c); transition: background-color .55s; overflow: hidden auto; padding: 0 22px max(22px, env(safe-area-inset-bottom)); }
+.counter { --c: var(--yellow); position: fixed; inset: 0; z-index: 10; height: var(--vh, 100dvh); display: flex; flex-direction: column; background: var(--c); box-shadow: 0 70vh 0 var(--c); transition: background-color .55s, box-shadow .55s; overflow: hidden auto; padding: 0 22px max(22px, env(safe-area-inset-bottom)); }
 .counter.opening { animation: iris .65s var(--out); }
 @keyframes iris { from { clip-path: circle(0 at var(--x, 50%) var(--y, 50%)); } to { clip-path: circle(150vmax at var(--x, 50%) var(--y, 50%)); } }
 .counter.closing { animation: iris .4s cubic-bezier(.6, 0, .8, .2) reverse forwards; }

@@ -235,6 +235,7 @@ addEventListener('online', () => { if (order) poll(); });
 $('#ping').addEventListener('click', async () => {
   const id = order.id;
   unlockSound();
+  $('#ping').disabled = true;
   try {
     if ((await Notification.requestPermission()) !== 'granted') {
       $('#link-note').textContent = 'No problem. Just keep this page open.';
@@ -253,6 +254,7 @@ $('#ping').addEventListener('click', async () => {
     $('#ping').hidden = true;
   } finally {
     $('#ping').textContent = "Ping me when it's ready";
+    $('#ping').disabled = false;
   }
 });
 

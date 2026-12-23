@@ -34,6 +34,7 @@ export function createCup({ drink, flavor = null, name = null, fill = 1 }) {
   const s = SHAPES[drink], id = `cup${++uid}`, y0 = BOTTOM - s.h;
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 240 300');
+  svg.setAttribute('preserveAspectRatio', 'xMidYMax meet');
   svg.setAttribute('aria-hidden', 'true');
   svg.setAttribute('class', `cup cup-${drink}`);
   const [lw, lh, ly] = s.label, eyeY = y0 + s.eyes - (name === null ? -14 : 0);
