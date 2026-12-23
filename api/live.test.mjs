@@ -21,5 +21,15 @@ await B(`/orders/${a}`, { status: 'ready' }); assert.equal((await call(`/orders/
 await B('/settings', { open: true, soldOut: ['matcha'] }); assert.equal((await call('/orders', { id: randomUUID(), drink: 'matcha', name: 'x' })).s, 409);
 await B('/settings', { open: false, soldOut: [] }); assert.equal((await call('/orders', { id: randomUUID(), drink: 'matcha', name: 'x' })).s, 409);
 r = await B('/settings', { open: true, soldOut: [] }); assert.equal(r.open, true); assert.deepEqual(r.soldOut, []);
+// Reviews: only after pickup, once, and private until approved.
+const pub = async () => (await call('/reviews')).reviews.filter((x) => x.text === 'Live test, ignore').length;
+assert.equal((await call(`/orders/${a}/review`, { stars: 5, text: 'x' })).s, 409);
+r = await B(`/orders/${a}`, { status: 'done' }); assert.equal((await call('/menu')).counts.latte >= 1, true);
+assert.equal((await call(`/orders/${a}/review`, { stars: 6 })).s, 400); assert.equal((await call(`/orders/${a}/review`, { stars: 5, text: 'x'.repeat(281) })).s, 400);
+r = await call(`/orders/${a}/review`, { stars: 5, text: ' Live  test, ignore ' }); assert.equal(r.s, 201); assert.equal(r.reviewed, true);
+assert.equal((await call(`/orders/${a}/review`, { stars: 1, text: 'again' })).s, 200);
+assert.equal((await call(`/board/reviews/${a}`, { state: 'approved' })).s, 401); assert.equal(await pub(), 0);
+r = await B(`/reviews/${a}`, { state: 'approved' }); assert.equal(r.reviews.find((x) => x.id === a).stars, 5); assert.equal(await pub(), 1);
+await B(`/reviews/${a}`, { state: 'declined' }); assert.equal(await pub(), 0); console.log('test review order', a);
 await B(`/orders/${a}`, { status: 'cancelled' }); r = await B(`/orders/${b}`, { status: 'cancelled' });
 assert.ok(!r.orders.some(o => o.id === a || o.id === b)); console.log('ALL OK');

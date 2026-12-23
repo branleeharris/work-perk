@@ -118,8 +118,39 @@ function render(data) {
     b.setAttribute('aria-pressed', String(!out));
     b.textContent = DRINKS[b.dataset.drink].name + (out ? ' (sold out)' : '');
   }
+  renderReviews(data.reviews ?? []);
   if (arrived) bell();
   primed = true;
+}
+const REVIEW_STATE = { pending: 'Waiting for you', approved: 'On the reviews page', declined: 'Not shown' };
+let reviewsShown = '';
+function renderReviews(reviews) {
+  const waiting = reviews.filter((r) => r.state === 'pending').length;
+  $('#reviews').textContent = waiting ? `Reviews: ${waiting} to approve` : 'Reviews';
+  $('#reviews').classList.toggle('on', waiting > 0);
+  const now = JSON.stringify(reviews);
+  if (now === reviewsShown) return; // leave the buttons alone between polls
+  reviewsShown = now;
+  const make = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text });
+  $('#review-list').replaceChildren(...(reviews.length ? reviews.map((r) => {
+    const el = make('article', 'review', ''), stars = make('span', 'stars', ''), acts = make('div', 'acts', '');
+    el.style.setProperty('--c', r.state === 'declined' ? '#e6dccb' : colorOf(r));
+    stars.style.setProperty('--v', r.stars);
+    stars.setAttribute('role', 'img');
+    stars.setAttribute('aria-label', `${r.stars} out of 5 stars`);
+    const button = (label, state, cls) => {
+      const b = make('button', cls, label);
+      b.setAttribute('aria-label', `${label}: review from ${r.name}`);
+      b.onclick = () => { el.setAttribute('aria-busy', 'true'); change(`/board/reviews/${r.id}`, { state }).then(() => el.removeAttribute('aria-busy')); };
+      return b;
+    };
+    if (r.state !== 'declined') acts.append(button(r.state === 'approved' ? 'Take down' : 'Decline', 'declined', ''));
+    if (r.state !== 'approved') acts.append(button('Approve', 'approved', 'go'));
+    el.append(make('h3', '', r.name), stars, make('p', 'age', `${describe(r)} · ${REVIEW_STATE[r.state]}`));
+    if (r.text) el.append(make('p', 'said', r.text));
+    el.append(acts);
+    return el;
+  }) : [make('p', 'reviews-help', 'Nothing yet. People get asked for a review when you mark their drink picked up.')]));
 }
 async function move(o, to) {
   const t = tickets.get(o.id), from = t.status;
@@ -157,6 +188,7 @@ addEventListener('pointerdown', () => { unlockSound(); setTimeout(showSound, 200
 
 $('#qr-url').textContent = ORDER_URL.replace('https://', '');
 $('#qr').onclick = () => $('#qr-dialog').showModal();
+$('#reviews').onclick = () => $('#reviews-dialog').showModal();
 $('#gate').onsubmit = (e) => { e.preventDefault(); key = $('#key').value.trim(); write(key); load(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && key) load(); });
 

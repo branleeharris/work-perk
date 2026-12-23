@@ -8,6 +8,7 @@ header h1 { font-size: clamp(2.2rem, 5vw, 3.6rem); color: var(--pink); }
 .btn { min-height: 46px; padding: 8px 18px; border-radius: 99px; font-weight: 700; background: rgb(255 249 239 / .14); transition: transform .3s var(--pop), background-color .2s; }
 .btn:hover { background: rgb(255 249 239 / .24); } .btn:active { transform: scale(.94); }
 .btn.primary { background: var(--pink); color: var(--ink); }
+#reviews.on { background: var(--yellow); color: var(--ink); }
 #sound.on, #open[aria-pressed=true] { background: var(--green); color: var(--ink); }
 #open[aria-pressed=false] { background: var(--red); color: var(--ink); }
 .offline { background: var(--red); color: var(--ink); font-weight: 700; padding: 10px 18px; border-radius: 14px; }
@@ -49,6 +50,15 @@ dialog { border: 0; border-radius: 34px; padding: 34px; background: var(--pink);
 dialog[open] { animation: land .6s var(--pop); } dialog::backdrop { background: rgb(43 15 20 / .8); }
 dialog h2 { font-size: clamp(2rem, 7vw, 3.2rem); } dialog img { display: block; width: min(100%, 52svh); margin: 22px auto 14px; border-radius: 22px; }
 dialog p { font-weight: 700; margin-bottom: 18px; overflow-wrap: anywhere; } dialog .btn.primary { background: var(--ink); color: var(--milk); }
+dialog.reviews { text-align: left; width: min(94vw, 620px); max-width: none; padding: 26px; background: var(--milk); }
+.reviews-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.reviews .reviews-help { font-weight: 600; margin: 8px 0 18px; } .reviews-help a { color: inherit; }
+#review-list { display: grid; gap: 12px; }
+.review { background: var(--c); border-radius: 20px; padding: 16px; }
+.review[aria-busy=true] { opacity: .6; pointer-events: none; }
+.review h3 { font: 400 1.9rem/1 var(--marker); overflow-wrap: anywhere; }
+.review .stars { font-size: 1.4rem; margin-top: 6px; }
+.reviews .review p { margin: 6px 0 0; } .reviews .review .said { font-weight: 600; font-size: 1.125rem; }
 .toast { position: fixed; z-index: 5; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); translate: -50% 0; display: flex; align-items: center; gap: 16px; background: var(--milk); color: var(--ink); font-weight: 700; padding: 10px 10px 10px 22px; border-radius: 99px; animation: land .5s var(--pop); width: max-content; max-width: 94vw; }
 .toast .btn { background: var(--ink); color: var(--milk); }
 

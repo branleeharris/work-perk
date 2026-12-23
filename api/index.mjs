@@ -49,9 +49,50 @@ async function getMenu() {
   return (await sql('SELECT open, to_json(sold_out) AS "soldOut" FROM settings WHERE id = 1'))[0];
 }
 
+// The menu page also shows how many of each drink have gone out, and the score from approved reviews.
+async function getPublicMenu() {
+  const [menu, counts, rating] = await Promise.all([
+    getMenu(),
+    sql(`SELECT drink, count(*)::int AS n FROM orders WHERE status <> 'cancelled' GROUP BY drink`),
+    sql(`SELECT count(*)::int AS n, avg(stars)::float AS avg FROM orders WHERE review_state = 'approved'`),
+  ]);
+  return { ...menu, counts: Object.fromEntries(counts.map((c) => [c.drink, c.n])), rating: rating[0] };
+}
+
+async function getReviews() {
+  const [tally, reviews] = await Promise.all([
+    sql(`SELECT stars, count(*)::int AS n FROM orders WHERE review_state = 'approved' GROUP BY stars`),
+    sql(`SELECT name, drink, flavor, stars, review AS text, reviewed_at AS at FROM orders
+      WHERE review_state = 'approved' ORDER BY reviewed_at DESC LIMIT 100`),
+  ]);
+  return { tally: Object.fromEntries(tally.map((t) => [t.stars, t.n])), reviews };
+}
+
+async function saveReview(req, id) {
+  const b = await readBody(req);
+  if (!b || !Number.isInteger(b.stars) || b.stars < 1 || b.stars > 5) return fail(400, 'Pick a star rating first.');
+  const text = String(b.text ?? '').replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim();
+  if ([...text].length > 280) return fail(400, 'That review is a little long. Keep it under 280 characters.');
+  const rows = await sql(
+    `UPDATE orders SET stars = $2, review = $3, reviewed_at = now(), review_state = 'pending'
+      WHERE id = $1 AND status = 'done' AND review_state IS NULL RETURNING id`, [id, b.stars, text]);
+  if (rows.length) return json(await getOrder(id), 201);
+  const order = await getOrder(id);
+  if (order?.reviewed) return json(order); // a retry of a review that already landed
+  return order ? fail(409, 'You can leave a review once your drink is picked up.') : fail(404, 'Order not found');
+}
+
+async function setReview(req, id) {
+  const { state } = (await readBody(req)) ?? {};
+  if (!['approved', 'declined'].includes(state)) return fail(400, 'Bad review state');
+  const rows = await sql('UPDATE orders SET review_state = $2 WHERE id = $1 AND review_state IS NOT NULL RETURNING id', [id, state]);
+  return rows.length ? json(await getBoard()) : fail(404, 'Review not found');
+}
+
 async function getOrder(id) {
   const rows = await sql(
     `SELECT o.id, o.drink, o.flavor, o.name, o.status, o.push IS NOT NULL AS push,
+       o.review_state IS NOT NULL AS reviewed,
        (SELECT count(*)::int FROM orders p
          WHERE p.status IN ('new','making') AND p.seq < o.seq AND p.created_at > now() - interval '18 hours') AS ahead
      FROM orders o WHERE o.id = $1`, [id]);
@@ -109,14 +150,16 @@ async function sendReadyPush(order) {
 }
 
 async function getBoard() {
-  const [menu, orders, tally] = await Promise.all([
+  const [menu, orders, tally, reviews] = await Promise.all([
     getMenu(),
     sql(`SELECT id, drink, flavor, name, status, push IS NOT NULL AS push,
         extract(epoch FROM now() - created_at)::int AS age
       FROM orders WHERE status IN ('new','making','ready') AND created_at > now() - interval '18 hours' ORDER BY seq`),
     sql(`SELECT count(*)::int AS n FROM orders WHERE status IN ('ready','done') AND created_at > now() - interval '18 hours'`),
+    sql(`SELECT id, name, drink, flavor, stars, review AS text, review_state AS state FROM orders
+      WHERE review_state IS NOT NULL ORDER BY review_state = 'pending' DESC, reviewed_at DESC LIMIT 60`),
   ]);
-  return { ...menu, orders, served: tally[0].n };
+  return { ...menu, orders, served: tally[0].n, reviews };
 }
 
 async function setStatus(req, id) {
@@ -144,7 +187,8 @@ async function route(req) {
   const parts = new URL(req.url).pathname.split('/').filter(Boolean);
   const at = `${req.method} ${parts[0] ?? ''}`;
 
-  if (at === 'GET menu') return json(await getMenu());
+  if (at === 'GET menu') return json(await getPublicMenu());
+  if (at === 'GET reviews') return json(await getReviews());
   if (at === 'POST orders' && parts.length === 1) return createOrder(req);
   if (parts[0] === 'orders' && UUID.test(parts[1] ?? '')) {
     if (req.method === 'GET' && parts.length === 2) {
@@ -152,12 +196,14 @@ async function route(req) {
       return o ? json(o) : fail(404, 'Order not found');
     }
     if (req.method === 'POST' && parts[2] === 'push') return savePush(req, parts[1]);
+    if (req.method === 'POST' && parts[2] === 'review') return saveReview(req, parts[1]);
   }
   if (parts[0] === 'board') {
     if (!isBarista(req)) return fail(401, 'Baristas only');
     if (req.method === 'GET' && parts.length === 1) return json(await getBoard());
     if (req.method === 'POST' && parts[1] === 'settings') return setSettings(req);
     if (req.method === 'POST' && parts[1] === 'orders' && UUID.test(parts[2] ?? '')) return setStatus(req, parts[2]);
+    if (req.method === 'POST' && parts[1] === 'reviews' && UUID.test(parts[2] ?? '')) return setReview(req, parts[2]);
   }
   return fail(404, 'Not found');
 }

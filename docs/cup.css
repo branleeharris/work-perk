@@ -21,6 +21,7 @@ button, input { font: inherit; color: inherit; }
 button { cursor: pointer; border: 0; background: none; touch-action: manipulation; }
 :focus-visible { outline: 4px solid var(--ink); outline-offset: 3px; }
 [hidden] { display: none !important; }
+.stars { display: inline-block; width: 5em; height: 1em; background: linear-gradient(90deg, var(--ink) calc(var(--v, 0) * 20%), rgb(43 15 20 / .22) 0); -webkit-mask: url(star.svg) 0 0 / 1em 1em repeat-x; mask: url(star.svg) 0 0 / 1em 1em repeat-x; }
 
 .cup { display: block; overflow: visible; }
 .cup-shadow { fill: var(--ink); opacity: .16; }

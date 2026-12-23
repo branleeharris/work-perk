@@ -11,6 +11,7 @@ const store = {
 };
 const ORDER = 'work-perk.order', NAME = 'work-perk.name';
 const TITLE = document.title;
+const MINUTES_PER_DRINK = 7;
 
 let cup, draft, order, pollTimer, titleTimer, sending = false, misses = 0, session = 0;
 
@@ -37,14 +38,23 @@ const tagline = $('#tagline').innerHTML;
 async function refreshMenu() {
   if (document.hidden || !counter.hidden) return;
   try {
-    const { open, soldOut } = await api('/menu');
+    const { open, soldOut, counts = {}, rating } = await api('/menu');
     if (open) $('#tagline').innerHTML = tagline;
     else $('#tagline').textContent = 'The bar is taking a break. Back soon.';
     for (const p of document.querySelectorAll('.panel')) {
       const gone = soldOut.includes(p.dataset.drink);
       p.setAttribute('aria-disabled', String(gone || !open));
       p.querySelector('.panel-sub').textContent = gone ? 'Sold out. Too good.' : p.dataset.sub;
+      const n = counts[p.dataset.drink] ?? 0, badge = p.querySelector('.panel-count'), text = `${n} ordered so far`;
+      badge.hidden = !n;
+      if (n && badge.textContent !== text) { badge.textContent = text; replay(badge, 'bump'); }
     }
+    const stars = $('#reviews-link .stars');
+    stars.hidden = !rating?.n;
+    if (rating?.n) {
+      stars.style.setProperty('--v', rating.avg);
+      $('#reviews-text').textContent = `${rating.avg.toFixed(1)} from ${rating.n} ${rating.n === 1 ? 'review' : 'reviews'}`;
+    } else $('#reviews-text').textContent = 'Customer reviews';
   } catch { /* the menu still works; ordering will report any real problem */ }
 }
 refreshMenu();
@@ -158,12 +168,18 @@ form.addEventListener('submit', async (e) => {
 /* ---------- Following an order ---------- */
 const canPush = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const first = (n) => n.split(' ')[0];
+// Everyone ahead of you, plus your own drink.
+function waitTime(ahead) {
+  const total = (ahead + 1) * MINUTES_PER_DRINK, h = Math.floor(total / 60), m = total % 60;
+  return `about ${[h && `${h} hr`, m && `${m} min`].filter(Boolean).join(' ')}`;
+}
 
 function track(o) {
   order = null;
   form.hidden = true;
   $('#status').hidden = false;
   $('#link-note').textContent = '';
+  resetReview();
   counter.classList.remove('typing');
   keepAwake(true);
   show(o);
@@ -176,27 +192,37 @@ function show(o) {
   counter.dataset.status = o.status;
   const waiting = o.status === 'new' || o.status === 'making';
   $('#ping').hidden = !(waiting && canPush && !o.push && Notification.permission !== 'denied');
+  const askReview = o.status === 'done' && !o.reviewed;
+  $('#review').hidden = !askReview;
+  $('#see-reviews').hidden = !(o.status === 'done' && o.reviewed);
   $('#again').hidden = waiting;
+  $('#again').classList.toggle('quiet', o.status === 'done');
   $('#back').hidden = true;
   const keep = o.push ? "We'll send you a notification. You can close this page." : "Keep this page open and it'll make some noise when your drink is up.";
   const drink = describe(o).toLowerCase();
   const [head, sub] = {
-    new: [o.ahead === 0 ? "You're up next" : `${o.ahead} ${o.ahead === 1 ? 'drink' : 'drinks'} ahead of you`, `One ${drink} for ${o.name}. ${keep}`],
+    new: [o.ahead === 0 ? "You're up next" : o.ahead === 1 ? 'There is 1 order ahead of yours' : `There are ${o.ahead} orders ahead of yours`, `One ${drink} for ${o.name}. ${keep}`],
     making: ['Making yours right now', `One ${drink}, coming up. ${keep}`],
     ready: [`Ready, ${first(o.name)}!`, `Your ${drink} is on the counter. Come grab it while it's good.`],
-    done: ['Enjoy it!', 'Tell the barista it was the best one yet.'],
+    done: o.reviewed
+      ? ['Thank you for your feedback', "Your review is with our moderation team. That's the barista. It goes up once it's approved."]
+      : ['Enjoy it!', 'How did we do? Your feedback helps us serve you better.'],
     cancelled: ['This one got cancelled', 'Check with the barista, or order something else.'],
   }[o.status];
   setHeadline(head);
+  const wait = o.status === 'new' ? waitTime(o.ahead) : '';
+  $('#wait').hidden = !wait;
+  if (wait && $('#wait-time').textContent !== wait) { $('#wait-time').textContent = wait; replay($('#wait'), 'pop'); }
   if ($('#status-sub').textContent !== sub) { $('#status-sub').textContent = sub; }
   if (was === o.status) return;
 
-  $('#live').textContent = head;
+  $('#live').textContent = wait ? `${head}. Estimated wait: ${wait}.` : head;
   cup.setFill({ new: 0.06, making: 0.8, ready: 1, done: 1, cancelled: 0 }[o.status]);
   cup.el.classList.toggle('pouring', o.status === 'making');
   cup.mood(o.status === 'ready' || o.status === 'done' ? 'happy' : '');
   if (o.status === 'ready') celebrate(); else stopTitle();
-  if (!waiting && o.status !== 'ready') { keepAwake(false); store.set(ORDER, null); }
+  if (!waiting && o.status !== 'ready') keepAwake(false);
+  if (o.status === 'cancelled') store.set(ORDER, null); // a picked-up order stays until it's reviewed or skipped
 }
 function celebrate() {
   chime();
@@ -258,6 +284,46 @@ $('#ping').addEventListener('click', async () => {
   }
 });
 
+/* ---------- Leaving a review ---------- */
+const RATINGS = ['', 'Very dissatisfied', 'Somewhat dissatisfied', 'Neither satisfied nor dissatisfied', 'Very satisfied', 'Extremely satisfied'];
+const review = $('#review');
+function resetReview() {
+  review.reset();
+  $('#rate-word').textContent = 'Verified purchase: $0.00';
+  $('#review-error').textContent = '';
+  $('#review-submit').textContent = 'Submit review';
+}
+review.addEventListener('change', (e) => {
+  if (e.target.name !== 'stars') return;
+  $('#rate-word').textContent = RATINGS[e.target.value];
+  $('#review-error').textContent = '';
+});
+review.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (sending) return;
+  const stars = Number(review.elements.stars.value), id = order.id, mine = session;
+  if (!stars) { $('#review-error').textContent = 'Pick a star rating first.'; return; }
+  sending = true;
+  $('#review-error').textContent = '';
+  $('#review-submit').textContent = 'Submitting…';
+  $('#review-submit').setAttribute('aria-disabled', 'true');
+  try {
+    const saved = await api(`/orders/${id}/review`, { stars, text: $('#review-text').value });
+    if (mine !== session) return;
+    store.set(ORDER, null);
+    show(saved);
+    counter.scrollTop = 0;
+    if (stars >= 4) confetti(saved.drink, saved.flavor);
+    $('#headline').focus({ preventScroll: true });
+  } catch (err) {
+    $('#review-error').textContent = err.status ? err.message : "That didn't send. Check your connection and try again.";
+    $('#review-submit').textContent = 'Try again';
+  } finally {
+    sending = false;
+    $('#review-submit').removeAttribute('aria-disabled');
+  }
+});
+
 /* ---------- Leaving ---------- */
 $('#back').addEventListener('click', () => history.state?.counter ? history.back() : closeCounter());
 $('#again').addEventListener('click', () => { closeCounter(); if (history.state?.counter) history.back(); });
@@ -283,7 +349,7 @@ const saved = store.get(ORDER);
 if (saved) {
   api(`/orders/${saved}`).then((o) => {
     if (!counter.hidden) return;
-    if (o.status === 'done' || o.status === 'cancelled') return store.set(ORDER, null);
+    if ((o.status === 'done' && o.reviewed) || o.status === 'cancelled') return store.set(ORDER, null);
     paint(o);
     openCounter();
     setCup({ ...o, fill: 0.06 });

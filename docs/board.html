@@ -9,9 +9,9 @@
 <meta name="theme-color" content="#2b0f14">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://br-dawn-frost-bnq67v7r-orders.compute.c-10.us-east-2.aws.neon.tech; base-uri 'none'; form-action 'self'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="cup.css">
-<link rel="stylesheet" href="board.css">
-<script type="module" src="board.js"></script>
+<link rel="stylesheet" href="cup.css?v=2">
+<link rel="stylesheet" href="board.css?v=2">
+<script type="module" src="board.js?v=2"></script>
 </head>
 <body>
 <form id="gate" class="gate" hidden>
@@ -27,6 +27,7 @@
     <h1>Order board</h1>
     <p id="tally"></p>
     <div class="tools">
+      <button id="reviews" class="btn">Reviews</button>
       <button id="sound" class="btn">Turn on the bell</button>
       <button id="qr" class="btn">Show QR code</button>
       <button id="open" class="btn" aria-pressed="true"></button>
@@ -46,6 +47,11 @@
   <img src="qr.svg" alt="QR code that opens the ordering page">
   <p id="qr-url"></p>
   <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+<dialog id="reviews-dialog" class="reviews" aria-labelledby="reviews-title">
+  <div class="reviews-head"><h2 id="reviews-title">Reviews</h2><form method="dialog"><button class="btn primary">Close</button></form></div>
+  <p class="reviews-help">Only approved reviews show on the <a href="reviews.html" target="_blank" rel="noopener">public reviews page</a>.</p>
+  <div id="review-list"></div>
 </dialog>
 <div id="toast" class="toast" role="status" hidden><span></span><button class="btn">Undo</button></div>
 </body>
