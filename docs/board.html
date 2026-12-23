@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Order board</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2b0f14">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://br-dawn-frost-bnq67v7r-orders.compute.c-10.us-east-2.aws.neon.tech; base-uri 'none'; form-action 'self'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="cup.css">
+<link rel="stylesheet" href="board.css">
+<script type="module" src="board.js"></script>
+</head>
+<body>
+<form id="gate" class="gate" hidden>
+  <h1>Baristas only</h1>
+  <p id="gate-note">Open this page with your private board link, or paste the board key here.</p>
+  <label for="key">Board key</label>
+  <input id="key" type="password" autocomplete="current-password" required>
+  <button class="btn primary">Open the board</button>
+</form>
+
+<div id="app" hidden>
+  <header>
+    <h1>Order board</h1>
+    <p id="tally"></p>
+    <div class="tools">
+      <button id="sound" class="btn">Turn on the bell</button>
+      <button id="qr" class="btn">Show QR code</button>
+      <button id="open" class="btn" aria-pressed="true"></button>
+    </div>
+  </header>
+  <p id="offline" class="offline" role="alert" hidden>Lost the connection. Retrying…</p>
+  <main>
+    <section data-col="new"><h2>Up next <b></b></h2><div class="list"></div><p class="empty">No one in line. Make yourself one.</p></section>
+    <section data-col="making"><h2>Making <b></b></h2><div class="list"></div><p class="empty">Press Start on an order to begin.</p></section>
+    <section data-col="ready"><h2>Ready <b></b></h2><div class="list"></div><p class="empty">Finished drinks wait here until they're picked up.</p></section>
+  </main>
+  <footer><span id="stock-label">Run out? Tap to mark sold out:</span><div id="stock" role="group" aria-labelledby="stock-label"></div></footer>
+</div>
+
+<dialog id="qr-dialog" aria-label="QR code for ordering">
+  <h2>Free coffee.<br>Scan to order.</h2>
+  <img src="qr.svg" alt="QR code that opens the ordering page">
+  <p id="qr-url"></p>
+  <form method="dialog"><button class="btn primary">Close</button></form>
+</dialog>
+<div id="toast" class="toast" role="status" hidden><span></span><button class="btn">Undo</button></div>
+</body>
+</html>
